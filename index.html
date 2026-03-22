@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScoutLine — Maç Analiz Merkezi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111418;
+    --bg3: #181c22;
+    --surface: #1e2329;
+    --surface2: #252b33;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #00e5a0;
+    --accent2: #00b87a;
+    --accent-dim: rgba(0,229,160,0.12);
+    --red: #ff4757;
+    --red-dim: rgba(255,71,87,0.12);
+    --yellow: #ffd32a;
+    --yellow-dim: rgba(255,211,42,0.12);
+    --blue: #1e90ff;
+    --blue-dim: rgba(30,144,255,0.12);
+    --text: #e8eaed;
+    --text2: #8b95a1;
+    --text3: #4a5568;
+    --font-display: 'Barlow Condensed', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,15,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 22px; font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-date {
+    font-size: 13px; color: var(--text2);
+    background: var(--surface);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+  .nav-right { display: flex; align-items: center; gap: 12px; }
+  .live-dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  /* HERO */
+  .hero {
+    padding: 48px 24px 32px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(0,229,160,0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(38px, 6vw, 64px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .hero h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .hero-sub {
+    font-size: 16px;
+    color: var(--text2);
+    margin-top: 12px;
+    max-width: 560px;
+  }
+
+  /* LEAGUE TABS */
+  .tabs-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 24px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 56px;
+    z-index: 90;
+    background: linear-gradient(var(--bg) 80%, transparent);
+    padding-top: 16px;
+  }
+  .tab-btn {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    font-size: 13px;
+    font-family: var(--font-body);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { border-color: var(--border2); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+  .tab-count {
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 1px 6px;
+    font-size: 11px;
+  }
+  .tab-btn.active .tab-count { background: rgba(0,0,0,0.25); }
+
+  /* MAIN LAYOUT */
+  .main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* LEAGUE BLOCK */
+  .league-block { margin-bottom: 48px; }
+  .league-block.hidden { display: none; }
+  .league-header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .league-flag { font-size: 20px; }
+  .league-title {
+    font-family: var(--font-display);
+    font-size: 20px; font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--text);
+  }
+  .league-round {
+    font-size: 12px; color: var(--text3);
+    background: var(--surface);
+    padding: 3px 10px;
+    border-radius: 10px;
+    margin-left: auto;
+  }
+
+  /* MATCH CARD */
+  .match-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .match-card:hover { border-color: var(--border2); }
+  .match-card.featured { border-color: rgba(0,229,160,0.3); }
+
+  .card-header {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    align-items: center;
+    padding: 16px 20px;
+    gap: 12px;
+  }
+  .match-meta { text-align: center; }
+  .match-time {
+    font-size: 13px; font-weight: 600;
+    color: var(--text2);
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+  }
+  .match-time.live {
+    color: var(--red);
+    animation: blink 1.5s ease-in-out infinite;
+  }
+  .match-time.done { color: var(--text3); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .match-status {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 2px;
+  }
+  .match-status.live-tag { color: var(--red); }
+
+  .teams-center { display: flex; align-items: center; gap: 10px; }
+  .team-block { flex: 1; }
+  .team-block.right { text-align: right; }
+  .team-name-big {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .team-form {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.05em;
+    margin-top: 3px;
+  }
+  .form-dot {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    font-size: 10px; font-weight: 700;
+    text-align: center; line-height: 14px;
+    color: #000;
+    margin-right: 2px;
+  }
+  .form-w { background: var(--accent); }
+  .form-d { background: var(--yellow); }
+  .form-l { background: var(--red); }
+
+  .score-display {
+    font-family: var(--font-display);
+    font-size: 30px; font-weight: 700;
+    color: var(--text);
+    padding: 6px 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    min-width: 90px;
+    text-align: center;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .score-display.result { color: var(--accent); background: var(--accent-dim); }
+
+  .featured-tag {
+    display: inline-block;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* CARD BODY */
+  .card-body {
+    padding: 0 20px 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* EVENTS ROW */
+  .events-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  .event-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px; font-weight: 500;
+  }
+  .chip-goal { background: rgba(0,229,160,0.1); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .chip-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,71,87,0.2); }
+  .chip-yellow { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(255,211,42,0.2); }
+  .chip-injury { background: rgba(255,127,80,0.1); color: #ff7f50; border: 1px solid rgba(255,127,80,0.2); }
+  .chip-missing { background: var(--surface); color: var(--text3); border: 1px solid var(--border); }
+
+  /* PREDICTION STATS */
+  .pred-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .pred-cell {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .pred-val {
+    font-family: var(--font-display);
+    font-size: 22px; font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+  .pred-val.accent { color: var(--accent); }
+  .pred-val.danger { color: var(--red); }
+  .pred-lbl {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 4px;
+  }
+
+  /* ANALYSIS SECTION */
+  .analysis-section {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+  }
+  .analysis-label {
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .analysis-label::before {
+    content: '';
+    display: inline-block;
+    width: 3px; height: 12px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .analysis-text {
+    font-size: 13.5px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  /* EXPAND */
+  .expand-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .expand-btn {
+    background: none; border: none;
+    color: var(--text3);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: var(--font-body);
+    display: flex; align-items: center; gap: 5px;
+    transition: color 0.15s;
+    padding: 0;
+  }
+  .expand-btn:hover { color: var(--accent); }
+  .expand-arrow { transition: transform 0.2s; }
+  .expand-btn.open .expand-arrow { transform: rotate(180deg); }
+
+  .extra-panel {
+    display: none;
+    padding-top: 14px;
+    animation: fadeIn 0.2s ease;
+  }
+  .extra-panel.open { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .squad-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .squad-box {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+  .squad-title {
+    font-size: 12px; font-weight: 600;
+    color: var(--text2);
+    margin-bottom: 8px;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+  }
+
+  /* NOTICE */
+  .notice {
+    background: var(--accent-dim);
+    border: 1px solid rgba(0,229,160,0.25);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 24px;
+    font-size: 13.5px;
+    color: var(--accent);
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .notice-icon { font-size: 16px; margin-top: 2px; }
+
+  /* AI ANALYSIS MODAL */
+  .ai-panel {
+    background: var(--bg2);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 14px;
+    padding: 20px;
+    margin-top: 12px;
+    display: none;
+  }
+  .ai-panel.open { display: block; }
+  .ai-loading {
+    display: flex; align-items: center; gap: 10px;
+    color: var(--text2); font-size: 13px;
+  }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ai-result { font-size: 14px; color: var(--text); line-height: 1.7; display: none; }
+  .ai-result h4 { color: var(--accent); font-family: var(--font-display); font-size: 16px; margin-bottom: 8px; }
+
+  /* ANALYSE BTN */
+  .analyse-btn {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--accent);
+    padding: 8px 16px;
+    font-size: 13px; font-weight: 500;
+    font-family: var(--font-body);
+    cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+    transition: all 0.18s;
+  }
+  .analyse-btn:hover {
+    background: var(--accent-dim);
+    border-color: rgba(0,229,160,0.3);
+  }
+  .analyse-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* FOOTER */
+  footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .footer-logo {
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 700;
+    color: var(--accent);
+  }
+  .footer-logo span { color: var(--text3); }
+  .footer-text { font-size: 12px; color: var(--text3); }
+
+  /* PROGRESS BAR */
+  .prob-bar-wrap { margin-top: 12px; }
+  .prob-bar-label {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--text2);
+    margin-bottom: 5px;
+  }
+  .prob-bar-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+  }
+  .pb-home { background: var(--accent); height: 100%; transition: width 0.6s ease; }
+  .pb-draw { background: var(--yellow); height: 100%; transition: width 0.6s ease; }
+  .pb-away { background: var(--red); height: 100%; transition: width 0.6s ease; }
+
+  /* MOBILE */
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 32px; }
+    .card-header { grid-template-columns: 52px 1fr auto; padding: 12px 14px; }
+    .team-name-big { font-size: 15px; }
+    .score-display { font-size: 22px; padding: 4px 10px; }
+    .squad-grid { grid-template-columns: 1fr; }
+    .pred-grid { grid-template-columns: repeat(2, 1fr); }
+    footer { flex-direction: column; align-items: flex-start; }
+    nav { padding: 0 14px; }
+    .hero { padding: 28px 14px 16px; }
+    .tabs-wrap { padding: 12px 14px 16px; }
+    .main { padding: 0 14px 60px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">Scout<span>Line</span></a>
+  <div class="nav-right">
+    <div class="live-dot"></div>
+    <div class="nav-date" id="navDate">—</div>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">⚡ Günlük İstatistiksel Analiz</div>
+  <h1>Maç tahminleri,<br><em>veriyle desteklendi.</em></h1>
+  <p class="hero-sub">Türkiye ve dünya liglerinden günlük maçlar — kadro durumu, form analizi ve istatistiksel tahminlerle.</p>
+</div>
+
+<div class="tabs-wrap" id="tabsWrap">
+  <button class="tab-btn active" data-league="all" onclick="filterLeague(this,'all')">
+    Tümü <span class="tab-count" id="count-all">0</span>
+  </button>
+  <button class="tab-btn" data-league="tr" onclick="filterLeague(this,'tr')">
+    🇹🇷 Türkiye <span class="tab-count" id="count-tr">0</span>
+  </button>
+  <button class="tab-btn" data-league="epl" onclick="filterLeague(this,'epl')">
+    🏴󠁧󠁢󠁥󠁮󠁧󠁿 Premier <span class="tab-count" id="count-epl">0</span>
+  </button>
+  <button class="tab-btn" data-league="laliga" onclick="filterLeague(this,'laliga')">
+    🇪🇸 La Liga <span class="tab-count" id="count-laliga">0</span>
+  </button>
+  <button class="tab-btn" data-league="bundesliga" onclick="filterLeague(this,'bundesliga')">
+    🇩🇪 Bundesliga <span class="tab-count" id="count-bundesliga">0</span>
+  </button>
+  <button class="tab-btn" data-league="seriea" onclick="filterLeague(this,'seriea')">
+    🇮🇹 Serie A <span class="tab-count" id="count-seriea">0</span>
+  </button>
+  <button class="tab-btn" data-league="other" onclick="filterLeague(this,'other')">
+    🌍 Diğer <span class="tab-count" id="count-other">0</span>
+  </button>
+</div>
+
+<div class="main" id="mainContent">
+  <!-- Rendered by JS -->
+  <div id="loading" style="text-align:center;padding:60px 0;color:var(--text2);">
+    <div style="display:inline-flex;align-items:center;gap:12px;">
+      <div class="spinner" style="width:24px;height:24px;"></div>
+      <span>Günlük maç verileri yükleniyor...</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">Scout<span>Line</span></div>
+  <div class="footer-text">İstatistiksel veriler Google Search, Flashscore ve resmi lig kaynaklarından derlenmektedir.</div>
+</footer>
+
+<script>
+// ─── CONFIG ──────────────────────────────────────────────────
+// GitHub'a yüklerken API anahtarını buraya yaz:
+const ANTHROPIC_KEY = "YOUR_API_KEY_HERE";
+// Uyarı: GitHub'a public repo olarak yüklerken API key'i client-side kodda KULLANMA.
+// Bunun yerine: Cloudflare Worker / Vercel serverless function kullan.
+// ──────────────────────────────────────────────────────────────
+
+const TODAY = new Date();
+const DATE_STR = TODAY.toLocaleDateString('tr-TR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+document.getElementById('navDate').textContent = DATE_STR;
+
+// ─── MATCH DATA ───────────────────────────────────────────────
+// Bu veri yapısını her gün güncelle veya bir API'ya bağla.
+// Google/Flashscore'dan manuel olarak da doldurabilirsin.
+const MATCHES = [
+  // ── SÜPER LİG ──
+  {
+    id: 'tr1',
+    league: 'tr',
+    leagueName: 'Trendyol Süper Lig',
+    leagueFlag: '🇹🇷',
+    round: '28. Hafta',
+    time: '19:00',
+    status: 'upcoming', // upcoming | live | done
+    home: {
+      name: 'Galatasaray',
+      form: ['W','W','D','W','W'],
+      rank: 1,
+      goalsScored: 60,
+      goalsConceded: 24
+    },
+    away: {
+      name: 'Trabzonspor',
+      form: ['L','W','W','D','L'],
+      rank: 8,
+      goalsScored: 41,
+      goalsConceded: 39
+    },
+    score: null,
+    featured: true,
+    probHome: 52,
+    probDraw: 26,
+    probAway: 22,
+    predictedScore: '2–1',
+    expectedGoals: '2.8',
+    redCardRisk: 'Orta',
+    keyPlayers: {
+      home: ['Osimhen (sakatlık ⚠)', 'Mertens', 'Baris Alper', 'Ziyech'],
+      away: ['Cornelius', 'Ivanildo', 'Neto Borges']
+    },
+    missing: {
+      home: ['Osimhen — kol kırığı', 'Nelsson — askıda'],
+      away: ['Stefano Denswil — sakatlik']
+    },
+    events: [],
+    analysis: 'Galatasaray 28 maçta 60 gol ile ligde en skorer takım. Osimhen olmadan Mertens + Ziyech ikili çok daha kilit olacak. Trabzonspor son 4 deplasmanda 2 gol yedi; savunma sağlamlığı dikkat çekici. Yüksek baskı oynayan Galatasaray Trabzon\'un kanat oyununu kırabilirse 2 ya da daha fazla gol skoru kaçınılmaz. Kırmızı kart riski yüksek: önceki 3 Gala-Trabzon maçında en az 1 kırmızı çıktı.'
+  },
+  {
+    id: 'tr2',
+    league: 'tr',
+    leagueName: 'Trendyol Süper Lig',
+    leagueFlag: '🇹🇷',
+    round: '28. Hafta',
+    time: '19:00',
+    status: 'upcoming',
+    home: { name: 'Fenerbahçe', form: ['W','W','W','L','W'], rank: 2, goalsScored: 58, goalsConceded: 28 },
+    away: { name: 'Beşiktaş', form: ['D','L','W','D','L'], rank: 6, goalsScored: 35, goalsConceded: 42 },
+    score: null,
+    featured: true,
+    probHome: 55,
+    probDraw: 22,
+    probAway: 23,
+    predictedScore: '2–0',
+    expectedGoals: '2.4',
+    redCardRisk: 'Yüksek',
+    keyPlayers: {
+      home: ['Dzeko', 'Fred', 'İrfan Can', 'Szymanski'],
+      away: ['Rafa Silva', 'Muleka', 'Al-Musrati']
+    },
+    missing: {
+      home: [],
+      away: ['Melo — sarı kart sınırı', 'Masuaku — sakatlik']
+    },
+    events: [],
+    analysis: 'Derbilerde son 5 maçta Fenerbahçe 3 galibiyet. Fred orta sahayı domine ediyor; Beşiktaş son 5 maçın 3\'ünde yenildi. Dzeko-Szymanski ikili kimyası güçlü. Beşiktaş savunması deplasmanda ortalama 1.8 gol yiyor. Melo\'nun yokluğu Beşiktaş\'a büyük darbe. Ev sahibi avantajı ve form farkı Fenerbahçe\'yi net favori yapıyor.'
+  },
+  {
+    id: 'tr3',
+    league: 'tr',
+    leagueName: 'Trendyol Süper Lig',
+    leagueFlag: '🇹🇷',
+    round: '28. Hafta',
+    time: '16:00',
+    status: 'upcoming',
+    home: { name: 'Samsunspor', form: ['L','D','L','W','L'], rank: 14, goalsScored: 28, goalsConceded: 48 },
+    away: { name: 'Konyaspor', form: ['D','W','D','L','D'], rank: 13, goalsScored: 30, goalsConceded: 45 },
+    score: null,
+    probHome: 30,
+    probDraw: 42,
+    probAway: 28,
+    predictedScore: '1–1',
+    expectedGoals: '2.1',
+    redCardRisk: 'Düşük',
+    keyPlayers: {
+      home: ['Sadiku', 'Zeki Yavru'],
+      away: ['Guilherme', 'Dor Hugi']
+    },
+    missing: {
+      home: ['Satka — sol el kırığı'],
+      away: []
+    },
+    events: [],
+    analysis: 'İki takım da küme düşme hattına yakın mücadelede. Satka\'nın eksikliği Samsun savunmasını zayıflattı. Konyaspor son 5 maçta 3 beraberlik; etkisiz hücum. Az gol bekleniyor.'
+  },
+
+  // ── PREMIER LEAGUE ──
+  {
+    id: 'epl1',
+    league: 'epl',
+    leagueName: 'Premier League',
+    leagueFlag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    round: '31. Hafta',
+    time: '16:15',
+    status: 'upcoming',
+    home: { name: 'Aston Villa', form: ['W','L','W','D','W'], rank: 5, goalsScored: 55, goalsConceded: 42 },
+    away: { name: 'West Ham', form: ['L','D','L','W','L'], rank: 14, goalsScored: 32, goalsConceded: 50 },
+    score: null,
+    probHome: 53,
+    probDraw: 24,
+    probAway: 23,
+    predictedScore: '2–1',
+    expectedGoals: '2.9',
+    redCardRisk: 'Düşük',
+    keyPlayers: {
+      home: ['Watkins', 'Rogers', 'McGinn'],
+      away: ['Bowen', 'Kudus', 'Soucek']
+    },
+    missing: {
+      home: ['Emery yorgunluk rotasyonu olası'],
+      away: ['Ward-Prowse — sakatlik', 'Cornet — sakatlik']
+    },
+    events: [],
+    analysis: 'Villa son 5 maçın 3\'ünde 2+ gol attı. West Ham deplasmanda son 8 maçın 6\'sını kaybetti. Watkins-Rogers ikili xG 2.4 ortalama üretiyor. Avrupa yorgunluğu Villa için risk, West Ham\'ın fiziksel oyunu fayda sağlayabilir fakat kalite farkı belirleyici.'
+  },
+  {
+    id: 'epl2',
+    league: 'epl',
+    leagueName: 'Premier League / Carabao Cup',
+    leagueFlag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+    round: 'Carabao Cup Finali',
+    time: 'SONA ERDİ',
+    status: 'done',
+    home: { name: 'Arsenal', form: ['W','L','W','W','L'], rank: 2, goalsScored: 62, goalsConceded: 30 },
+    away: { name: 'Manchester City', form: ['W','W','D','W','W'], rank: 3, goalsScored: 68, goalsConceded: 34 },
+    score: '0 – 2',
+    featured: true,
+    probHome: 38,
+    probDraw: 22,
+    probAway: 40,
+    predictedScore: '0–2',
+    expectedGoals: '2.6',
+    redCardRisk: 'Düşük',
+    keyPlayers: {
+      home: ['Gyokeres', 'Saka', 'Havertz'],
+      away: ['Haaland', 'Cherki', "O'Reilly", 'Rodri']
+    },
+    missing: {
+      home: ['Odegaard — sakatlik', 'Eze — sakatlik', 'Timber — sakatlik'],
+      away: ['Gvardiol — sezon sonu dönüş']
+    },
+    events: [
+      { type: 'goal', text: "O'Reilly 59' (MC)" },
+      { type: 'goal', text: "O'Reilly 63' (MC)" },
+      { type: 'yellow', text: 'Hincapie (ARS), Khusanov (MC)' }
+    ],
+    analysis: "İlk yarı 0-0 bitti; Trafford mükemmel kurtarışlarla Arsenal'ı durdurdu. Nico O'Reilly çift golle kupayı City'ye getirdi. Arteta'nın 3 kilit oyuncusuz sahaya çıkması dengeyi bozdu. Man City Doku-Semenyo kanatlarıyla alanı genişletti. City 9. Carabao kupasını kazandı."
+  },
+
+  // ── LA LİGA ──
+  {
+    id: 'll1',
+    league: 'laliga',
+    leagueName: 'La Liga',
+    leagueFlag: '🇪🇸',
+    round: '29. Hafta',
+    time: '17:00',
+    status: 'upcoming',
+    home: { name: 'Real Madrid', form: ['W','W','L','W','W'], rank: 1, goalsScored: 70, goalsConceded: 28 },
+    away: { name: 'Atletico Madrid', form: ['W','D','W','W','D'], rank: 3, goalsScored: 55, goalsConceded: 30 },
+    score: null,
+    featured: true,
+    probHome: 45,
+    probDraw: 30,
+    probAway: 25,
+    predictedScore: '1–1',
+    expectedGoals: '2.2',
+    redCardRisk: 'Yüksek',
+    keyPlayers: {
+      home: ['Mbappe', 'Vinicius Jr', 'Bellingham'],
+      away: ['Griezmann', 'Morata', 'De Paul']
+    },
+    missing: {
+      home: ['Carvajal — sakatlik (uzun süre)'],
+      away: []
+    },
+    events: [],
+    analysis: 'Madrid-Atletico derbileri son 8 maçta 5 beraberlik verdi. Mbappe son 6 lig maçında 8 gol. Atletico savunma bloğu Simeone\'nin 4-4-2 sistemi ile çok katı. Real Madrid ev sahibi avantajına rağmen 1-1 ya da az gollü sonuç olası. Kırmızı kart riski yüksek: rekabetçi atmosfer + Atletico\'nun agresif presi.'
+  },
+
+  // ── BUNDESLİGA ──
+  {
+    id: 'bun1',
+    league: 'bundesliga',
+    leagueName: 'Bundesliga',
+    leagueFlag: '🇩🇪',
+    round: '27. Hafta',
+    time: '15:30',
+    status: 'upcoming',
+    home: { name: 'Bayern Münih', form: ['W','W','W','W','D'], rank: 1, goalsScored: 75, goalsConceded: 30 },
+    away: { name: 'Bayer Leverkusen', form: ['W','D','W','W','W'], rank: 2, goalsScored: 68, goalsConceded: 32 },
+    score: null,
+    featured: true,
+    probHome: 48,
+    probDraw: 24,
+    probAway: 28,
+    predictedScore: '2–2',
+    expectedGoals: '3.4',
+    redCardRisk: 'Düşük',
+    keyPlayers: {
+      home: ['Kane', 'Muller', 'Sane', 'Musiala'],
+      away: ['Wirtz', 'Boniface', 'Granit Xhaka']
+    },
+    missing: {
+      home: [],
+      away: ['Tah — askıda']
+    },
+    events: [],
+    analysis: 'Bayern-Leverkusen bu sezonun en önemli Bundesliga maçı. Kane yurt içinde 28 gol; Wirtz ise son 10 maçta 12 gol katkısı. Her iki takım da çok yüksek xG üretiyor. Beraberlik sürpriz olmaz; gol yağmuru yüksek ihtimal.'
+  },
+
+  // ── SERİE A ──
+  {
+    id: 'sa1',
+    league: 'seriea',
+    leagueName: 'Serie A',
+    leagueFlag: '🇮🇹',
+    round: '29. Hafta',
+    time: '20:45',
+    status: 'upcoming',
+    home: { name: 'Napoli', form: ['W','W','D','W','W'], rank: 1, goalsScored: 60, goalsConceded: 22 },
+    away: { name: 'AC Milan', form: ['D','L','W','L','D'], rank: 8, goalsScored: 38, goalsConceded: 42 },
+    score: null,
+    probHome: 58,
+    probDraw: 22,
+    probAway: 20,
+    predictedScore: '2–0',
+    expectedGoals: '2.3',
+    redCardRisk: 'Düşük',
+    keyPlayers: {
+      home: ['Lukaku', 'Kvara', 'Di Lorenzo'],
+      away: ['Morata', 'Leao', 'Reijnders']
+    },
+    missing: {
+      home: [],
+      away: ['Maignan — sakatlik', 'Theo Hernandez — askıda']
+    },
+    events: [],
+    analysis: 'Napoli bu sezon evinde 1 mağlubiyet. Lukaku-Kvara ikili Serie A\'nın en tehlikeli çifti. Milan son 5 deplasmanda 4 yenilgi, Maignan yokluğu kaleciyi zayıflattı. Napoli net favori.'
+  },
+
+  // ── DİĞER ──
+  {
+    id: 'oth1',
+    league: 'other',
+    leagueName: 'Eredivisie',
+    leagueFlag: '🇳🇱',
+    round: '27. Hafta',
+    time: 'SONA ERDİ',
+    status: 'done',
+    home: { name: 'FC Twente', form: ['W','W','L','W','D'], rank: 3, goalsScored: 50, goalsConceded: 28 },
+    away: { name: 'Feyenoord', form: ['L','D','W','L','W'], rank: 2, goalsScored: 58, goalsConceded: 35 },
+    score: '2 – 0',
+    probHome: 40, probDraw: 28, probAway: 32,
+    predictedScore: '2–0',
+    expectedGoals: '2.4',
+    redCardRisk: 'Düşük',
+    keyPlayers: { home: ['Vlap', 'Smal'], away: ['Paixao', 'Ivanusec'] },
+    missing: { home: [], away: [] },
+    events: [{ type: 'goal', text: 'Vlap 34\'' }, { type: 'goal', text: 'Smal 78\'' }],
+    analysis: 'Twente dominant performansla Feyenoord\'u 2-0 yendi. Vlap ilk yarı golü, Smal uzaktan sert vurufla maçı kapattı.'
+  }
+];
+
+// ─── RENDER ──────────────────────────────────────────────────
+
+function buildFormHtml(form) {
+  return form.map(r => `<span class="form-dot form-${r.toLowerCase()}">${r}</span>`).join('');
+}
+
+function buildEventsHtml(events) {
+  if (!events || events.length === 0) return '';
+  const chips = events.map(e => {
+    const cls = e.type === 'goal' ? 'chip-goal' : e.type === 'red' ? 'chip-red' : e.type === 'yellow' ? 'chip-yellow' : 'chip-missing';
+    const icon = e.type === 'goal' ? '⚽' : e.type === 'red' ? '🟥' : e.type === 'yellow' ? '🟨' : '⚠';
+    return `<span class="event-chip ${cls}">${icon} ${e.text}</span>`;
+  }).join('');
+  return `<div class="events-row">${chips}</div>`;
+}
+
+function buildMissingHtml(missing) {
+  if (!missing) return '';
+  const all = [...(missing.home || []).map(m => `<span class="event-chip chip-injury">🚑 ${m} (Ev)</span>`),
+               ...(missing.away || []).map(m => `<span class="event-chip chip-injury">🚑 ${m} (Dep)</span>`)];
+  if (all.length === 0) return '<span style="font-size:13px;color:var(--text3);">Bilinen eksik yok</span>';
+  return `<div class="events-row">${all.join('')}</div>`;
+}
+
+function renderMatches(filter) {
+  const container = document.getElementById('mainContent');
+  document.getElementById('loading').style.display = 'none';
+
+  const leagues = {};
+  MATCHES.forEach(m => {
+    if (filter !== 'all' && m.league !== filter) return;
+    if (!leagues[m.league]) leagues[m.league] = { name: m.leagueName, flag: m.leagueFlag, round: m.round, matches: [] };
+    leagues[m.league].matches.push(m);
+  });
+
+  // Update counts
+  const counts = { all: MATCHES.length };
+  MATCHES.forEach(m => { counts[m.league] = (counts[m.league] || 0) + 1; });
+  ['all','tr','epl','laliga','bundesliga','seriea','other'].forEach(k => {
+    const el = document.getElementById('count-' + k);
+    if (el) el.textContent = counts[k] || 0;
+  });
+
+  // Clear existing blocks
+  container.querySelectorAll('.league-block').forEach(el => el.remove());
+
+  Object.entries(leagues).forEach(([key, lg]) => {
+    const block = document.createElement('div');
+    block.className = 'league-block';
+    block.dataset.leagueKey = key;
+
+    const matchesHtml = lg.matches.map(m => {
+      const statusLabel = m.status === 'done' ? 'SONA ERDİ' : m.status === 'live' ? 'CANLI' : '';
+      const statusClass = m.status === 'done' ? 'done' : m.status === 'live' ? 'live' : '';
+      const scoreHtml = m.score
+        ? `<div class="score-display result">${m.score}</div>`
+        : `<div class="score-display">–</div>`;
+
+      return `
+        <div class="match-card${m.featured ? ' featured' : ''}" id="mc-${m.id}">
+          <div style="padding:16px 20px 0;">
+            ${m.featured ? '<span class="featured-tag">⭐ Öne Çıkan Maç</span>' : ''}
+          </div>
+          <div class="card-header">
+            <div class="match-meta">
+              <div class="match-time ${statusClass}">${m.time}</div>
+              ${statusLabel ? `<div class="match-status ${m.status === 'live' ? 'live-tag' : ''}">${statusLabel}</div>` : ''}
+            </div>
+            <div class="teams-center">
+              <div class="team-block">
+                <div class="team-name-big">${m.home.name}</div>
+                <div class="team-form">${buildFormHtml(m.home.form)}</div>
+              </div>
+              ${scoreHtml}
+              <div class="team-block right">
+                <div class="team-name-big">${m.away.name}</div>
+                <div class="team-form">${buildFormHtml(m.away.form)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-body">
+            ${buildEventsHtml(m.events)}
+
+            <div class="prob-bar-wrap">
+              <div class="prob-bar-label">
+                <span>${m.home.name} %${m.probHome}</span>
+                <span>Beraberlik %${m.probDraw}</span>
+                <span>%${m.probAway} ${m.away.name}</span>
+              </div>
+              <div class="prob-bar-track">
+                <div class="pb-home" style="width:${m.probHome}%"></div>
+                <div class="pb-draw" style="width:${m.probDraw}%"></div>
+                <div class="pb-away" style="width:${m.probAway}%"></div>
+              </div>
+            </div>
+
+            <div class="pred-grid" style="margin-top:14px;">
+              <div class="pred-cell">
+                <div class="pred-val accent">${m.predictedScore}</div>
+                <div class="pred-lbl">Skor Tahmini</div>
+              </div>
+              <div class="pred-cell">
+                <div class="pred-val">${m.expectedGoals}</div>
+                <div class="pred-lbl">Beklenen Gol</div>
+              </div>
+              <div class="pred-cell">
+                <div class="pred-val${m.redCardRisk === 'Yüksek' ? ' danger' : ''}">${m.redCardRisk}</div>
+                <div class="pred-lbl">Kırmızı Kart</div>
+              </div>
+              <div class="pred-cell">
+                <div class="pred-val">${m.home.rank}. / ${m.away.rank}.</div>
+                <div class="pred-lbl">Lig Sırası</div>
+              </div>
+            </div>
+
+            <div class="analysis-section">
+              <div class="analysis-label">İstatistiksel Analiz</div>
+              <div class="analysis-text">${m.analysis}</div>
+            </div>
+
+            <div class="expand-row">
+              <button class="expand-btn" onclick="toggleExtra('extra-${m.id}', this)">
+                <span>Kadro & Eksikler</span>
+                <span class="expand-arrow">▼</span>
+              </button>
+              <button class="analyse-btn" onclick="runAI('${m.id}')" id="ai-btn-${m.id}">
+                <span>🤖</span> Derin AI Analizi
+              </button>
+            </div>
+
+            <div id="extra-${m.id}" class="extra-panel">
+              <div class="squad-grid">
+                <div class="squad-box">
+                  <div class="squad-title">${m.home.name} — Kilit Oyuncular</div>
+                  ${m.keyPlayers.home.map(p => `<div style="font-size:13px;color:var(--text2);padding:3px 0;border-bottom:1px solid var(--border);">• ${p}</div>`).join('')}
+                </div>
+                <div class="squad-box">
+                  <div class="squad-title">${m.away.name} — Kilit Oyuncular</div>
+                  ${m.keyPlayers.away.map(p => `<div style="font-size:13px;color:var(--text2);padding:3px 0;border-bottom:1px solid var(--border);">• ${p}</div>`).join('')}
+                </div>
+              </div>
+              <div class="squad-box" style="margin-top:10px;">
+                <div class="squad-title">Eksik & Şüpheli Oyuncular</div>
+                ${buildMissingHtml(m.missing)}
+              </div>
+            </div>
+
+            <div id="ai-${m.id}" class="ai-panel">
+              <div class="ai-loading" id="ai-loading-${m.id}">
+                <div class="spinner"></div>
+                <span>Maç derin analizi hazırlanıyor...</span>
+              </div>
+              <div class="ai-result" id="ai-result-${m.id}"></div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    block.innerHTML = `
+      <div class="league-header">
+        <span class="league-flag">${lg.flag}</span>
+        <span class="league-title">${lg.name}</span>
+        <span class="league-round">${lg.round}</span>
+      </div>
+      ${matchesHtml}`;
+
+    container.appendChild(block);
+  });
+}
+
+function filterLeague(btn, league) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMatches(league);
+}
+
+function toggleExtra(id, btn) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+  btn.classList.toggle('open');
+}
+
+// ─── AI ANALYSIS ──────────────────────────────────────────────
+async function runAI(matchId) {
+  const match = MATCHES.find(m => m.id === matchId);
+  if (!match) return;
+
+  const panel = document.getElementById('ai-' + matchId);
+  const loading = document.getElementById('ai-loading-' + matchId);
+  const result = document.getElementById('ai-result-' + matchId);
+  const btn = document.getElementById('ai-btn-' + matchId);
+
+  panel.classList.add('open');
+  loading.style.display = 'flex';
+  result.style.display = 'none';
+  btn.disabled = true;
+
+  const prompt = `Sen bir profesyonel futbol analisti ve istatistikçisin. Aşağıdaki maç için çok detaylı bir Türkçe analiz yaz:
+
+Maç: ${match.home.name} vs ${match.away.name}
+Lig: ${match.leagueName}
+Tarih: ${DATE_STR}
+
+İstatistikler:
+- Ev sahibi form (son 5): ${match.home.form.join(', ')}
+- Deplasman form (son 5): ${match.away.form.join(', ')}
+- Lig sıraları: ${match.home.rank}. vs ${match.away.rank}.
+- Tahmini skor: ${match.predictedScore}
+- Beklenen gol: ${match.expectedGoals}
+- Kırmızı kart riski: ${match.redCardRisk}
+- Ev sahibi kazanma olasılığı: %${match.probHome}
+- Beraberlik: %${match.probDraw}
+- Deplasman: %${match.probAway}
+
+Kilit oyuncular (ev): ${match.keyPlayers.home.join(', ')}
+Kilit oyuncular (dep): ${match.keyPlayers.away.join(', ')}
+Eksikler (ev): ${(match.missing.home || []).join(', ') || 'Yok'}
+Eksikler (dep): ${(match.missing.away || []).join(', ') || 'Yok'}
+
+Şunları kapsa:
+1. Taktik analiz (her iki takımın muhtemel sistemi)
+2. Gol atacak muhtemel oyuncular ve neden
+3. Kırmızı kart riski detayı
+4. İlk yarı / ikinci yarı tahmini
+5. Bahis açısından öne çıkan istatistik
+6. Kesin skor ve güven seviyesi
+
+Cevabı HTML olarak döndür: başlıklar için <h4>, paragraflar için <p> kullan. Maksimum 350 kelime.`;
+
+  try {
+    if (!ANTHROPIC_KEY || ANTHROPIC_KEY === 'YOUR_API_KEY_HERE') {
+      // Demo mode — simulated analysis
+      await new Promise(r => setTimeout(r, 1200));
+      result.innerHTML = `
+        <h4>⚠️ API Anahtarı Gerekli</h4>
+        <p>Derin AI analizi için <code>index.html</code> dosyasındaki <strong>ANTHROPIC_KEY</strong> değişkenine Anthropic API anahtarınızı girin.</p>
+        <p>API anahtarı: <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent)">console.anthropic.com</a> adresinden ücretsiz alabilirsiniz.</p>
+        <p><strong>Not:</strong> Güvenli kullanım için API çağrısını bir backend/serverless function'a taşımanızı öneririz (Vercel, Cloudflare Workers gibi).</p>`;
+    } else {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': ANTHROPIC_KEY,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const text = data.content?.[0]?.text || 'Analiz alınamadı.';
+      result.innerHTML = text;
+    }
+
+    loading.style.display = 'none';
+    result.style.display = 'block';
+  } catch (err) {
+    loading.style.display = 'none';
+    result.innerHTML = `<p style="color:var(--red)">Hata: ${err.message}</p>`;
+    result.style.display = 'block';
+  }
+
+  btn.disabled = false;
+}
+
+// ─── INIT ──────────────────────────────────────────────────
+renderMatches('all');
+</script>
+</body>
+</html>
